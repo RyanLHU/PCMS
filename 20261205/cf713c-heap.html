@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>713C｜最大堆逐步操作</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:14px 20px;background:#f1f5fa;color:#183550;font:clamp(15px,1.8vw,21px)/1.35 "Microsoft JhengHei",sans-serif}
+h1{font-size:1.08em;margin:0 0 10px}
+.controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+button{font:inherit;background:#315a87;color:white;border:0;border-radius:6px;padding:5px 10px;cursor:pointer}
+button:disabled{background:#d4deeb;color:#475569}
+.view{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px;margin-top:9px}
+figure,aside{margin:0;background:white;border:1px solid #d5dfec;border-radius:10px;padding:8px 12px}
+svg{display:block;width:100%;height:222px}
+figcaption,small{color:#475569;font-size:.83em}
+p{margin:8px 0}
+.status{font-size:1.12em;font-weight:bold}
+.change{color:#9f3c15}
+.root{font-weight:bold}
+@media(max-width:580px){.view{grid-template-columns:1fr}svg{height:175px}}
+</style>
+<h1>同一官方樣例｜接著讀第 5 格（0）與第 6 格（3）</h1>
+<div class="controls">
+<button id="prev">上一步</button><button id="next">下一步</button>
+<button id="play">播放</button><button id="reset">重設</button><span id="count"></span>
+</div>
+<div class="view">
+<figure>
+<svg id="tree" viewBox="0 0 470 220" role="img" aria-label="最大堆"></svg>
+<figcaption>藍框根節點是目前最大值；綠色是剛推入的數。圖已整理好，不逐幀顯示交換。</figcaption>
+</figure>
+<aside aria-live="polite">
+<p id="step-title" class="status"></p>
+<p id="note"></p>
+<p id="cost" class="status"></p>
+<p id="change" class="change"></p>
+</aside>
+</div>
+<script>
+const heap = [];
+function push(item) {
+  heap.push(item);
+  let i = heap.length - 1;
+  while (i > 0) {
+    const parent = Math.floor((i - 1) / 2);
+    if (heap[parent].value >= heap[i].value) break;
+    [heap[parent], heap[i]] = [heap[i], heap[parent]];
+    i = parent;
+  }
+}
+function popMax() {
+  const max = heap[0];
+  heap[0] = heap.pop();
+  let i = 0;
+  while (2 * i + 1 < heap.length) {
+    let child = 2 * i + 1;
+    if (child + 1 < heap.length && heap[child + 1].value > heap[child].value) child++;
+    if (heap[child].value <= heap[i].value) break;
+    [heap[i], heap[child]] = [heap[child], heap[i]];
+    i = child;
+  }
+  return max.value;
+}
+const states = [];
+let cost = 2;
+let id = 0;
+function snapshot(title, note, change = '', added = null) {
+  states.push({heap:heap.slice(), title, note, change, cost, added});
+}
+for (const value of [7, 2, -1, -1]) push({value, id:++id});
+snapshot('起點：前四格處理完','此時最大標記是 7。下一格讀到 0。先猜：推入兩個 0 之後，哪個數會離開？');
+for (const [position, value] of [[5, 0], [6, 3]]) {
+  for (const ordinal of [1, 2]) {
+    const item = {value, id:++id};
+    push(item);
+    snapshot('第 '+position+' 格：推入第 '+ordinal+' 個 '+value,
+      ordinal===1 ? '只放入標記，累計成本先不動。' : '兩個都放好了。下一步從根節點取走最大值。', '', item.id);
+  }
+  const removed = popMax();
+  const oldCost = cost;
+  cost += removed - value;
+  snapshot('第 '+position+' 格：彈出 '+removed,
+    value===0 ? '依規則用彈出的 7 減去本格的 0；不是把 7 當成最後選值。' : '彈出的是剛插入的其中一個 3；只淨留一個 3。',
+    oldCost+' + ('+removed+' − '+value+') = '+cost);
+}
+const get=id=>document.getElementById(id);
+const positions=[[235,24],[117,80],[353,80],[59,136],[176,136],[294,136],[411,136],[29,192],[88,192]];
+let index=0, timer=null;
+function pause() {clearInterval(timer);timer=null;}
+function show(next) {
+  index=Math.max(0,Math.min(states.length-1,next));
+  if(index===states.length-1)pause();
+  const s=states[index];
+  const lines=s.heap.map((_,i)=>{
+    if(i===0)return '';
+    const [x,y]=positions[i], [px,py]=positions[Math.floor((i-1)/2)];
+    return '<line x1="'+px+'" y1="'+py+'" x2="'+x+'" y2="'+y+'" stroke="#a6b9cc" stroke-width="2"/>';
+  }).join('');
+  const nodes=s.heap.map((item,i)=>{
+    const [x,y]=positions[i], fill=item.id===s.added?'#d7eee4':i===0?'#e1edff':'#f1f5f9';
+    return '<g><circle cx="'+x+'" cy="'+y+'" r="19" fill="'+fill+'" stroke="'+(i===0?'#245da6':'#829ab3')+'" stroke-width="'+(i===0?3:1)+'"/>'+
+      '<text x="'+x+'" y="'+(y+6)+'" text-anchor="middle" fill="#183550" font-size="19">'+item.value+'</text></g>';
+  }).join('');
+  get('tree').innerHTML=lines+nodes;
+  get('tree').setAttribute('aria-label','最大堆，根是 '+s.heap[0].value+'；層序：'+s.heap.map(item=>item.value).join(', '));
+  get('step-title').textContent=s.title;get('note').textContent=s.note;
+  get('cost').textContent='目前最低成本：'+s.cost;get('change').textContent=s.change;
+  get('count').textContent=(index+1)+' / '+states.length;
+  get('prev').disabled=index===0;get('next').disabled=get('play').disabled=index===states.length-1;
+  get('play').textContent=timer===null?'播放':'暫停';
+}
+get('prev').onclick=()=>{pause();show(index-1);};
+get('next').onclick=()=>{pause();show(index+1);};
+get('reset').onclick=()=>{pause();show(0);};
+get('play').onclick=()=>{if(timer===null)timer=setInterval(()=>show(index+1),1900);else pause();show(index);};
+show(0);
+</script>
+</html>
