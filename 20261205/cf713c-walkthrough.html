@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>713C｜前綴最小值走查</title>
+<style>
+body{margin:0;padding:16px 22px;background:#f1f5fa;color:#183550;font:clamp(15px,2.1vw,22px)/1.4 "Microsoft JhengHei",sans-serif}
+h1{font-size:1.12em;margin:0 0 8px}p{margin:7px 0}
+.controls{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+button{font:inherit;background:#315a87;color:white;border:0;border-radius:6px;padding:4px 10px;cursor:pointer}
+button:disabled{background:#d4deeb;color:#475569}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;background:white;width:100%;min-width:360px;margin-top:8px}
+th,td{border:1px solid #d5dfec;text-align:center;padding:3px 6px}
+th:first-child{text-align:left}thead th{background:#e4edf7}
+.focus{background:#d9f0e5;color:#15543e;font-weight:bold}
+</style>
+<h1>官方樣例：b = (1, −1, 2, 7, 0, 3, 4)</h1>
+<div class="controls">
+<button id="prev">上一步</button><button id="next">下一步</button>
+<button id="play">播放</button><button id="reset">重設</button><span id="count"></span>
+</div>
+<p id="note" aria-live="polite"></p>
+<div class="scroll"><table aria-label="前綴最小值逐列計算"><thead id="columns"></thead><tbody id="rows"></tbody></table></div>
+<script>
+const b = [1, -1, 2, 7, 0, 3, 4];
+const candidates = [...new Set(b)].sort((a, b) => a - b);
+const frames = [];
+let previous = candidates.map(() => 0);
+for (const x of b) {
+  let best = Infinity;
+  const prefix = previous.map(cost => best = Math.min(best, cost));
+  const cost = candidates.map(v => Math.abs(x - v));
+  const row = prefix.map((v, j) => v + cost[j]);
+  frames.push({previous, prefix, cost, row});
+  previous = row;
+}
+const byId = id => document.getElementById(id);
+byId('columns').innerHTML = '<tr><th>候選值</th>'+candidates.map(v=>'<th scope="col">'+v+'</th>').join('')+'</tr>';
+let step = 0, timer = null;
+function pause() {
+  clearInterval(timer);
+  timer = null;
+}
+function show(index) {
+  step = Math.max(0, Math.min(index, frames.length));
+  if (step === frames.length || step === 4) pause();
+  byId('count').textContent = step + ' / ' + frames.length;
+  byId('prev').disabled = step === 0;
+  byId('next').disabled = byId('play').disabled = step === frames.length;
+  byId('play').textContent = timer === null ? '播放' : '暫停';
+  const frame = frames[step - 1];
+  const focus = step === 5 ? 3 : step === 7 ? 5 : -1;
+  const rows = frame
+    ? (step === 4 ? [['第 4 列（第 5 格取 2 的前驅）',frame.row],['預測：前綴最小 + 2 = ?', ['','','','？','','','']]] : [['上一列',frame.previous],['前綴最小',frame.prefix],['本格成本',frame.cost],['本列',frame.row]])
+    : [['初始 D₀',candidates.map(()=>0)]];
+  byId('rows').innerHTML = rows.map(([title, values])=>'<tr><th scope="row">'+title+'</th>'+values.map((v,j)=>'<td'+(j===focus || (step===4 && title.startsWith('第 4 列') && j<=3)?' class="focus"':'')+'>'+v+'</td>').join('')+'</tr>').join('');
+  byId('note').textContent = step === 0 ? '初始各欄為 0。下一步讀入第 1 格。'
+    : step === 4 ? '先算：第 5 格取 2，綠色的前驅最少花多少？再加本格成本 2。按下一步揭曉。'
+    : step === 5 ? '確認：取 2 只能使用左方（含 2）的前綴，7 + 2 = 9。'
+    : step === 7 ? '取最後一列的最小值：輸出 '+Math.min(...frame.row)+'。'
+    : '第 '+step+' 格，bᵢ = '+b[step-1]+'；用前綴最小值加本格成本。';
+}
+byId('prev').onclick = () => {pause();show(step-1);};
+byId('next').onclick = () => {pause();show(step+1);};
+byId('reset').onclick = () => {pause();show(0);};
+byId('play').onclick = () => {
+  if (step === 4) {show(5);return;}
+  if (timer === null) timer = setInterval(()=>show(step+1),1650);
+  else pause();
+  show(step);
+};
+show(0);
+</script>

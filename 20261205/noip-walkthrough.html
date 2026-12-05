@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NOIP 2026｜逐步走查</title>
+<style>
+body { margin: 0; padding: 20px; background: #f1f5fa; color: #183550; font: clamp(16px, 2.2vw, 25px)/1.5 "Microsoft JhengHei", sans-serif; }
+nav { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+a { color: #315a87; }
+h1 { font-size: 1.14em; }
+#state { min-height: 4.5em; padding: 14px 18px; background: white; border-left: 5px solid #315a87; border-radius: 8px; }
+button { font: inherit; padding: 4px 11px; margin: 0 4px 6px 0; }
+
+#exercise {font-size:.85em}
+.houses {display:flex;gap:8px;margin:7px 0}
+.house {border:1px solid #b7c9dc;border-radius:8px;background:#fff;padding:3px 12px;min-width:45px;text-align:center}
+.house.marked {background:#d7eee4;border-color:#6ba68b}
+.house small,.house b {display:block}
+.legend,#prediction {min-height:1.35em;color:#365773}
+body[data-mode="bird"] #state, body[data-mode="bombVariant"] #state {min-height:0;margin:8px 0;padding:7px 12px}
+.star {position:relative;width:min(100%,370px);height:146px;margin:5px 0}
+.star-node {position:absolute;z-index:2;transform:translate(-50%,-50%);padding:2px 6px;background:#fff;border:1px solid #849ab0;border-radius:6px;white-space:nowrap}
+.star-node.removed {background:#d7eee4;border-color:#6ba68b}
+.node-1 {left:50%;top:50%}.node-2 {left:86%;top:50%}.node-3 {left:14%;top:50%}
+.node-4 {left:50%;top:12%}.node-5 {left:50%;top:88%}
+.star-edge {position:absolute;background:#8fa4b8}
+.star-edge.required {background:#b85825}
+.edge-2 {left:50%;top:50%;width:36%;height:4px}.edge-3 {left:14%;top:50%;width:36%;height:4px}
+.edge-4 {left:50%;top:12%;height:38%;width:4px}.edge-5 {left:50%;top:50%;height:38%;width:4px}
+button[aria-pressed="true"] {background:#315a87;color:white}
+[hidden] {display:none!important}
+
+</style>
+<nav><a href="#brave">勇者</a><a href="#bird">青鳥</a><a href="#bomb">拆彈</a><a href="#bombVariant">拆彈變體</a></nav>
+<h1 id="setup"></h1>
+<div id="exercise"></div>
+<p id="state" aria-live="polite"></p>
+<span id="transport"><button id="prev">上一步</button><button id="next">下一步</button>
+<button id="play">播放</button><button id="reset">重設</button>
+<span id="count"></span></span>
+<script>
+const examples = {"brave":["同一地牢：#1(−5,5)、#2(−2,6)、#3(1,8)、#4(4,5)、#5(7,7)、#6(9,1)","t=0｜從座標 0 向右，攻擊力 6；掃描先看 #3。","t=1｜#3 的攻擊力 8 大於 6，在座標 1 轉左，剩 9 秒。","左掃從 #2 起步：可用攻擊力 6−21=−15，等於 #2 的門檻；J(#2) 越界，所以左側沒有敗點。","時間界線是 1−9=−8。二分結果包含 #2、#1；用前綴和一次加 6+5。","t=10｜座標 −8，輸出 17。只改時限：r=3 打不到 #2，得 6；r=4 恰好打到 #2，得 12。"],"bomb":["官方樣例 1：星形樹，中心 #1；移動預算 4，傳送預算 2","放置在 #2 並免費拆除。已拆 {2}，移動 0，傳送 0。","2 → 1：已拆 {1,2}，移動 1，傳送 0。","1 → 3：已拆 {1,2,3}，移動 2，傳送 0。","傳回 #1：移動 2，傳送 1。","1 → 4：已拆 {1,2,3,4}，移動 3，傳送 1。","傳回 #1：移動 3，傳送 2。","1 → 5：全部拆除，移動 4，傳送 2；最高威力 0。"]};
+const byId = id => document.getElementById(id);
+const initialProblem = new URLSearchParams(location.search).get('problem');
+let lines, step, timer;
+
+const birdFrames = [
+  {values:[2,1,0], text:'起點：維持官方初始序列。'},
+  {values:[2,3,3], mark:[2,3], text:'正向 → 窗 3 覆蓋 [2,3]。'},
+  {values:[1,3,3], mark:[1], text:'正向 → 窗 1 覆蓋 [1,1]；現在倒回去。'},
+  {values:[null,3,3], mark:[1], text:'反向 ← 撤掉戶 1 的約束。□ 不是恢復成 2。'},
+  {values:[null,3,null], mark:[2,3], text:'反向 ← 檢查 [2,3]：先撤掉窗戶所在的戶 3，戶 2 現在才可消。'},
+  {values:[null,null,null], mark:[2,3], text:'反向 ← 戶 2 已不再被擋。全消：歸入 F₃ 的 14 個終態。'}
+];
+const leaves = [2,3,4,5];
+let mode, prediction, limit;
+const exercise = byId('exercise');
+
+function paintBird() {
+  const frame = birdFrames[step];
+  const cells = frame.values.map((value,index) => {
+    const marked = frame.mark?.includes(index + 1) ? ' marked' : '';
+    return '<div class="house'+marked+'"><small>戶 '+(index+1)+'</small><b>'+(value ?? '□')+'</b></div>';
+  }).join('');
+  const question = step === 2
+    ? '<div>先預測：戶 1、戶 2，哪一戶現在可以先消？ <button data-house="1">戶 1</button><button data-house="2">戶 2</button></div>'
+    : '<div class="legend">□：這次寫入之前是甚麼都不重要；不是還原舊值。</div>';
+  exercise.innerHTML = '<div class="houses">'+cells+'</div>'+question+'<div id="prediction" aria-live="polite">'+prediction+'</div>';
+}
+function paintBomb() {
+  const required = leaves.filter(id => (id===2?4:2)>limit);
+  const removed = new Set([1,...required]);
+  const nodes = [4,3,1,2,5].map(id=>{
+    const label = id===2 ? '4' : '2';
+    return '<div class="star-node node-'+id+(removed.has(id)?' removed':'')+'">#'+id+' <small>a='+label+'</small></div>';
+  }).join('');
+  const edges = leaves.map(id=>'<span class="star-edge edge-'+id+(required.includes(id)?' required':'')+'"></span>').join('');
+  const info = required.length === 4 ? '必走 4 條。#2 → #1 → #3；兩次傳回 #1 再到 #4、#5。（4 移動、2 傳送）'
+    : required.length === 1 ? '只必走 1—2。放在 #1，再走到 #2。（1 移動、0 傳送）'
+    : '無必走邊。放在 #1 直接拆除；四片葉留在原處。（0 移動）';
+  const residual = leaves.filter(id=>!removed.has(id)).map(id=>'#'+id+'='+ (id===2?4:2)).join('、') || '無';
+  exercise.innerHTML = '<div>預測後選門檻：'+[4,3,2,1,0].map(x=>'<button data-limit="'+x+'" aria-pressed="'+(x===limit)+'">X='+x+'</button>').join('')+
+    '</div><div class="star" role="img" aria-label="星形樹：橙邊必走；綠點拆除。">'+edges+nodes+'</div><div class="legend">橙邊：必走；綠點：拆除。保留葉及威力：'+residual+'。</div>';
+  byId('state').textContent = info;
+}
+exercise.onclick = event => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  if (button.dataset.house) {
+    prediction = button.dataset.house === '1'
+      ? '可消：戶 1 的值就是自己的窗號。按下一步驗證。'
+      : '現在不能消：從戶 2 到窗 3，戶 3 還沒撤掉。再試一次。';
+    byId('prediction').textContent = prediction;
+  }
+  if (button.dataset.limit) {
+    limit = Number(button.dataset.limit);
+    paintBomb();
+    exercise.querySelector('[data-limit="'+limit+'"]').focus();
+  }
+};
+
+function pause() {
+  clearInterval(timer);
+  timer = null;
+}
+function show(index) {
+  step = Math.max(0, Math.min(lines.length - 1, index));
+  if (step === lines.length - 1) pause();
+  if (mode === 'bird') {
+    prediction = '';
+    paintBird();
+  }
+  byId('state').textContent = lines[step];
+  byId('count').textContent = (step + 1) + ' / ' + lines.length;
+  byId('prev').disabled = step === 0;
+  byId('next').disabled = byId('play').disabled = step === lines.length - 1;
+  byId('play').textContent = timer === null ? '播放' : '暫停';
+}
+function select() {
+  pause();
+  const key = location.hash.slice(1) || initialProblem || 'brave';
+  mode = key;
+  document.body.dataset.mode = mode;
+  exercise.innerHTML = '';
+  byId('transport').hidden = mode === 'bombVariant';
+  if (mode === 'bombVariant') {
+    byId('setup').textContent = '只改 #2 的基礎威力為 4；其他基礎威力 2，上限全為 5';
+    limit = 4;
+    paintBomb();
+    return;
+  }
+  if (mode === 'bird') {
+    byId('setup').textContent = '同一條街：先正向唱兩次，再預測如何撤銷';
+    lines = birdFrames.map(frame => frame.text);
+    show(0);
+    return;
+  }
+  const [setup, ...states] = Object.hasOwn(examples, key) ? examples[key] : examples.brave;
+  lines = states;
+  byId('setup').textContent = setup;
+  show(0);
+}
+byId('prev').onclick = () => { pause(); show(step - 1); };
+byId('next').onclick = () => { pause(); show(step + 1); };
+byId('reset').onclick = () => { pause(); show(0); };
+byId('play').onclick = () => {
+  if (timer === null) timer = setInterval(() => show(step + 1), 1600);
+  else pause();
+  show(step);
+};
+addEventListener('hashchange', select);
+select();
+</script>
