@@ -1,22 +1,30 @@
-# PCMS 20261212 — one combined Marp deck
+# PCMS 20261212 - one combined Marp deck
 
-Open **20261212.html** for the presentation. Edit **20261212.md**, or preferably edit **build_lesson.py** and rebuild; the generator is authoritative. The style is adapted from the 20261205 lesson.
+One 95-slide lesson: introductory bitmask tutorial, P7519, CF 2267G New LRT, and QOJ 9300 So Many Possibilities.
 
-The single 71-slide deck covers P7519 滾榜 and Codeforces 2267G New LRT in Traditional Chinese. Diagrams and all four walkthroughs are embedded in the HTML and work offline. The separate example HTML files are optional standalone copies of the embedded walkthroughs.
+Open [20261212.html](20261212.html) to present, or edit [20261212.md](20261212.md). Diagrams and five walkthroughs are embedded in the HTML for offline use. The authoritative generation sources are [sources/build_lesson.py](sources/build_lesson.py) and [sources/qoj9300_lesson.py](sources/qoj9300_lesson.py); rebuilds overwrite the generated Markdown.
 
-Run `./rebuild.ps1` to regenerate Markdown and HTML. Requirements: Python 3, Node/npm and Marp CLI. Run `python verify_examples.py` after compiling the two C++ files into the workspace `.tmp-slide-check` folder as `1212-p7519.exe` and `1212-cf2267g.exe`. `node check-layout.cjs` uses the Marp Puppeteer installation and an installed Chrome or Edge browser, or `CHROME_PATH`.
+Run `./rebuild.ps1` to regenerate the deck. Requirements: Python 3, Node/npm, Marp CLI.
 
-## Introductory tutorial
+## Folder organization
 
-Slides 2-14 teach bitmask encoding, AND/OR operations, a fixed 2 -> 1 -> 3 reveal trace, a deliberately relaxed subset-DP exercise, complexity, and the distinction between subset-state DP and binary transition grouping. P7519 starts at slide 16; CF 2267G starts at slide 39. The tutorial exercise ignores ranking/budget and counts 6 orders; the complete P7519 example counts 5.
+The top level contains the Markdown, HTML, README and rebuild entry point. All original MHTML statements/editorials, extracted reference text/HTML, generator/checking scripts and C++ solutions are in `sources/`. SVG assets are in `sources/figures/`, standalone walkthroughs in `sources/examples/`, and validation reports/screenshots in `sources/qa/`. No source materials were deleted.
 
-## Continuous example ledger
+## Sequence and example ledger
 
-- **P7519:** n=3, m=6, a=(1,2,1); original leader team 2. Reveal order (2,1,3), final rank (3,1,2). Original valid allocation in reveal order is (0,2,4); greedy allocation is (0,1,2), cost 3; fill the remaining budget to obtain (0,1,5). Increments (0,1,1) have weights (3,2,1), so contribution states are 0 → 2 → 3. Of all six permutations, five have minimum total at most 6.
-- **2267G:** n=3, m=3, c=(2,2,1); legal jump lengths {1,2,3}. Trips [1,1,1], [1,2], [2,1], [3] have costs 6,4,4,1. dp[0..3]=(1,1,2,4), cnt[0..3]=(1,2,5,12). Contributions by length are 2×5 + 2×2 + 1×1 = 15. Repeated equal jumps are distinct marked occurrences for cost counting.
+- Slides 2-14: bitmask tutorial; teams 1,2,3 and reveal order 2 -> 1 -> 3. The explicitly relaxed exercise counts all 6 orders before original constraints reduce the answer to 5.
+- P7519 starts at slide 16: n=3, m=6, a=(1,2,1). Reveal order (2,1,3), greedy b=(0,1,2), contribution states 0 -> 2 -> 3. Fill remaining budget to obtain (0,1,5), final rank (3,1,2).
+- CF 2267G starts at slide 39: n=3, m=3, c=(2,2,1). dp=(1,1,2,4), cnt=(1,2,5,12); contributions 10+4+1=15.
+- QOJ 9300: slides 66-87, code on 94-95. n=3, m=3, a=(1,2,3). For dead set {1}, survivor words [2,3], [3,2], [3,3] each have weight 19/108, giving set probability 19/36. All set probabilities sum to 1; expected deaths are 13/12. Even-numbered minions form the left half, odd-numbered minions the right half.
 
-## Source and validation
+QOJ follows the supplied editorial's death-subset, combinatorial counting and meet-in-the-middle approach. The slides derive an explicit fixed-survivor-word weight state. They explain why remaining health prevents treating a bare death-set/time state as an ordinary Markov probability.
 
-Source statements and the P7519 editorial are the three supplied MHTML files. The 2267G derivation uses the solution supplied in chat, with explicit empty-path initialization and marked-occurrence justification. No external editorial lookup is needed.
+## Validation
 
-`qa/correctness.json` records three P7519 and four CF official samples, 100 P7519 allocation/reveal simulations, and 250 CF comparisons against a direct total-cost recurrence. `qa/layout.json` records the final browser geometry, image, math, script and walkthrough checks; screenshots are retained in `qa/` for visual review. The C++ files have been checked locally, not submitted to either judge.
+Compile `sources/p7519.cpp`, `sources/cf2267g.cpp`, `sources/qoj9300.cpp` with C++17 into the workspace `.tmp-slide-check` folder as `1212-p7519.exe`, `1212-cf2267g.exe`, `1212-qoj9300.exe`.
+
+- `python sources/verify_examples.py`: three P7519 samples, four CF samples, 350 independent small-case comparisons.
+- `python sources/verify_qoj9300.py`: two official samples, 200 exact health-vector comparisons, exact sample probabilities, and an n=15, m=100 case.
+- `node sources/check-layout.cjs`: offline browser layout, images, math, embedded/standalone controls and prediction checkpoints. Uses Marp's installed Puppeteer package and Chrome/Edge, or `CHROME_PATH`.
+
+Reports are in `sources/qa/`. The solutions were tested locally, not submitted to a judge.
