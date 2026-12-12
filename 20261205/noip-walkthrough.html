@@ -2,13 +2,13 @@
 <html lang="zh-Hant">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NOIP 2026｜逐步走查</title>
+<title>NOIP 2026｜逐步示範</title>
 <style>
-body { margin: 0; padding: 20px; background: #f1f5fa; color: #183550; font: clamp(16px, 2.2vw, 25px)/1.5 "Microsoft JhengHei", sans-serif; }
+body { margin: 0; padding: 12px 16px; background: #f1f5fa; color: #183550; font: clamp(15px, 1.7vw, 20px)/1.35 "Microsoft JhengHei", sans-serif; }
 nav { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 a { color: #315a87; }
 h1 { font-size: 1.14em; }
-#state { min-height: 4.5em; padding: 14px 18px; background: white; border-left: 5px solid #315a87; border-radius: 8px; }
+#state { min-height: 0; padding: 8px 12px; background: white; border-left: 5px solid #315a87; border-radius: 8px; }
 button { font: inherit; padding: 4px 11px; margin: 0 4px 6px 0; }
 
 #exercise {font-size:.85em}
@@ -30,6 +30,12 @@ body[data-mode="bird"] #state, body[data-mode="bombVariant"] #state {min-height:
 button[aria-pressed="true"] {background:#315a87;color:white}
 [hidden] {display:none!important}
 
+
+.route-board{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:center}
+.route-metrics{padding:10px;background:white;border:1px solid #d5dfec;border-radius:8px}
+.route-metrics p{margin:6px 0}.star-node.current{outline:3px solid #315a87;outline-offset:2px}
+.dungeon{display:block;width:100%;height:132px;background:white;border-radius:8px}
+@media(max-width:580px){.route-board{grid-template-columns:1fr}.star{margin:auto}.houses{gap:5px}.house{padding:3px 8px;min-width:36px}}
 </style>
 <nav><a href="#brave">勇者</a><a href="#bird">青鳥</a><a href="#bomb">拆彈</a><a href="#bombVariant">拆彈變體</a></nav>
 <h1 id="setup"></h1>
@@ -39,7 +45,26 @@ button[aria-pressed="true"] {background:#315a87;color:white}
 <button id="play">播放</button><button id="reset">重設</button>
 <span id="count"></span></span>
 <script>
-const examples = {"brave":["同一地牢：#1(−5,5)、#2(−2,6)、#3(1,8)、#4(4,5)、#5(7,7)、#6(9,1)","t=0｜從座標 0 向右，攻擊力 6；掃描先看 #3。","t=1｜#3 的攻擊力 8 大於 6，在座標 1 轉左，剩 9 秒。","左掃從 #2 起步：可用攻擊力 6−21=−15，等於 #2 的門檻；J(#2) 越界，所以左側沒有敗點。","時間界線是 1−9=−8。二分結果包含 #2、#1；用前綴和一次加 6+5。","t=10｜座標 −8，輸出 17。只改時限：r=3 打不到 #2，得 6；r=4 恰好打到 #2，得 12。"],"bomb":["官方樣例 1：星形樹，中心 #1；移動預算 4，傳送預算 2","放置在 #2 並免費拆除。已拆 {2}，移動 0，傳送 0。","2 → 1：已拆 {1,2}，移動 1，傳送 0。","1 → 3：已拆 {1,2,3}，移動 2，傳送 0。","傳回 #1：移動 2，傳送 1。","1 → 4：已拆 {1,2,3,4}，移動 3，傳送 1。","傳回 #1：移動 3，傳送 2。","1 → 5：全部拆除，移動 4，傳送 2；最高威力 0。"]};
+const braveFrames = [
+ {time:0,pos:0,power:6,removed:[],note:'向右先到 #3；這時 #2 雖然較弱，也不會先遇到。'},
+ {time:1,pos:1,power:6,removed:[],note:'#3 的攻擊 8 大於 6，牠沒有被移除；勇者在座標 1 轉左。'},
+ {time:4,pos:-2,power:12,removed:[2],note:'從 1 走到 −2 花 3 秒；6 ≥ 6，擊敗 #2，攻擊力加到 12。'},
+ {time:7,pos:-5,power:17,removed:[1,2],note:'再走 3 秒到 #1；12 ≥ 5，擊敗後變成 17。前方已沒有魔物。'},
+ {time:10,pos:-8,power:17,removed:[1,2],note:'剩下 3 秒繼續向左，到 −8；沒有新戰鬥，答案 17。'}
+];
+const bombFrames = [
+ {pos:2,removed:[2],walk:0,tele:0,note:'放置在 #2，免費拆除；還沒有走任何邊。'},
+ {pos:1,removed:[1,2],walk:1,tele:0,note:'2 → 1：走一條邊，首次到達並拆除 #1。'},
+ {pos:3,removed:[1,2,3],walk:2,tele:0,note:'1 → 3：走第二條邊，拆除 #3。接下來要回中心。'},
+ {pos:1,removed:[1,2,3],walk:2,tele:1,note:'從 #3 傳回已去過的 #1：省掉一段回程，沒有首次到達新點。'},
+ {pos:4,removed:[1,2,3,4],walk:3,tele:1,note:'1 → 4：走第三條邊，首次到達並拆除 #4。'},
+ {pos:1,removed:[1,2,3,4],walk:3,tele:2,note:'從 #4 再傳回 #1：用完第二次傳送，走路仍是 3 步。'},
+ {pos:5,removed:[1,2,3,4,5],walk:4,tele:2,note:'1 → 5：走第四條邊，全部拆除。剩餘炸彈為空，最高威力 0。'}
+];
+const examples = {
+ brave:['同一地牢｜起點 0、攻擊 6、限時 10 秒',...braveFrames.map(f=>f.note)],
+ bomb:['同一星形樹｜走路最多 4 步，傳送最多 2 次',...bombFrames.map(f=>f.note)]
+};
 const byId = id => document.getElementById(id);
 const initialProblem = new URLSearchParams(location.search).get('problem');
 let lines, step, timer;
@@ -55,6 +80,20 @@ const birdFrames = [
 const leaves = [2,3,4,5];
 let mode, prediction, limit;
 const exercise = byId('exercise');
+
+
+function paintBrave() {
+ const f=braveFrames[step],xs=[-5,-2,1,4,7,9],powers=[5,6,8,5,7,1],toX=x=>70+(x+8)*36;
+ const nodes=xs.map((x,i)=>{const gone=f.removed.includes(i+1),cx=toX(x);return `<text x="${cx}" y="20" text-anchor="middle" font-size="17">#${i+1}</text><circle cx="${cx}" cy="53" r="18" fill="${gone?'#e1e6ec':'#eaf0f8'}" stroke="#829ab3"/><text x="${cx}" y="59" text-anchor="middle" font-size="17">${gone?'×':powers[i]}</text><text x="${cx}" y="88" text-anchor="middle" font-size="16">${x}</text>`;}).join('');
+ const cx=toX(f.pos);
+ exercise.innerHTML=`<svg class="dungeon" viewBox="0 0 760 135" role="img" aria-label="同一地牢，勇者在 ${f.pos}，已打倒 ${f.removed.join(',')||'無'}"><path d="M45 53H725" stroke="#8fa4b8" stroke-width="2"/>${nodes}<path d="M${cx} 76l-6 9h12z" fill="#a04c1f"/><text x="${cx}" y="119" text-anchor="middle" font-size="18" fill="#a04c1f">勇者 ${f.pos}</text></svg><div class="route-metrics">時間 ${f.time} / 10 秒　剩 ${10-f.time} 秒　攻擊力 <b>${f.power}</b>　圓內是魔物攻擊；× 表示已打倒</div>`;
+}
+function paintBombRoute() {
+ const f=bombFrames[step],removed=new Set(f.removed);
+ const nodes=[4,3,1,2,5].map(id=>'<div class="star-node node-'+id+(removed.has(id)?' removed':'')+(id===f.pos?' current':'')+'">#'+id+'</div>').join('');
+ const edges=leaves.map(id=>'<span class="star-edge edge-'+id+'"></span>').join('');
+ exercise.innerHTML='<div class="route-board"><div class="star" role="img" aria-label="同一星形樹，人在 '+f.pos+'，已拆 '+f.removed.join(',')+'">'+edges+nodes+'</div><div class="route-metrics"><p>走路：<b>'+f.walk+' / 4</b> 步</p><p>傳送：<b>'+f.tele+' / 2</b> 次</p><p>已拆：{'+f.removed.join(', ')+'}</p><p>綠點已拆；藍框是目前位置。</p></div></div>';
+}
 
 function paintBird() {
   const frame = birdFrames[step];
@@ -79,7 +118,7 @@ function paintBomb() {
     : required.length === 1 ? '只必走 1—2。放在 #1，再走到 #2。（1 移動、0 傳送）'
     : '無必走邊。放在 #1 直接拆除；四片葉留在原處。（0 移動）';
   const residual = leaves.filter(id=>!removed.has(id)).map(id=>'#'+id+'='+ (id===2?4:2)).join('、') || '無';
-  exercise.innerHTML = '<div>預測後選門檻：'+[4,3,2,1,0].map(x=>'<button data-limit="'+x+'" aria-pressed="'+(x===limit)+'">X='+x+'</button>').join('')+
+  exercise.innerHTML = '<div>預測後選門檻：<button data-reset-limit="yes">重設</button>'+[4,3,2,1,0].map(x=>'<button data-limit="'+x+'" aria-pressed="'+(x===limit)+'">X='+x+'</button>').join('')+
     '</div><div class="star" role="img" aria-label="星形樹：橙邊必走；綠點拆除。">'+edges+nodes+'</div><div class="legend">橙邊：必走；綠點：拆除。保留葉及威力：'+residual+'。</div>';
   byId('state').textContent = info;
 }
@@ -92,6 +131,7 @@ exercise.onclick = event => {
       : '現在不能消：從戶 2 到窗 3，戶 3 還沒撤掉。再試一次。';
     byId('prediction').textContent = prediction;
   }
+  if (button.dataset.resetLimit) { limit=4; paintBomb(); }
   if (button.dataset.limit) {
     limit = Number(button.dataset.limit);
     paintBomb();
@@ -104,8 +144,11 @@ function pause() {
   timer = null;
 }
 function show(index) {
+  const arrived=index!==step;
   step = Math.max(0, Math.min(lines.length - 1, index));
-  if (step === lines.length - 1) pause();
+  if (step === lines.length - 1 || (mode === 'bird' && step === 2 && arrived)) pause();
+  if (mode === 'brave') paintBrave();
+  if (mode === 'bomb') paintBombRoute();
   if (mode === 'bird') {
     prediction = '';
     paintBird();

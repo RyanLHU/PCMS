@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="PCMS 競程講義：NOIP 2026、Codeforces Round 1111 與 2024 CCPC 山東邀請賽的投影片及互動例子。">
+  <meta name="description" content="PCMS 競程講義：狀態壓縮與二進位 DP、NOIP 2026、Codeforces Round 1111 與 2024 CCPC 山東邀請賽的投影片、互動例子及程式。">
   <meta name="theme-color" content="#12374c">
   <title>PCMS · 競程講義 | 2027</title>
   <style>
@@ -17,9 +17,27 @@
 <main id="main" class="wrap">
 <h1>課程資料</h1>
 <p class="intro">各次課堂的投影片、題目與參考解答。</p>
+<article class="lesson" aria-labelledby="lesson-1212">
+<div class="lesson-head"><time datetime="2026-12-12">2026 / 12 / 12</time><h2 id="lesson-1212">狀態壓縮與二進位 DP</h2></div>
+<p class="description">95 頁繁體中文投影片。從位元集合、AND／OR 與子遮罩入門，延伸至 P7519 滾榜的貢獻狀壓 DP、CF 2267G New LRT 的位元轉移合併，以及 QOJ 9300 的死亡集合權重與分半計數。附五組互動例子及 C++17 程式。</p>
+<nav class="resources" aria-label="2026 年 12 月 12 日課程資源">
+<a class="button" href="20261212/20261212.html">閱讀投影片</a>
+<a href="20261212/20261212.md" download>Markdown 原始檔</a>
+</nav>
+<div class="table-scroll"><table>
+<caption style="text-align:left;font-size:16px;font-weight:600;margin-bottom:12px">投影片章節、知識點與互動例子</caption>
+<thead><tr><th scope="col">題號</th><th scope="col">投影片章節 / 程式</th><th scope="col">知識點</th><th scope="col">互動例子</th></tr></thead>
+<tbody>
+<tr><td>入門</td><td><a href="20261212/20261212.html#2">位元與集合編碼</a></td><td>位元遮罩、AND／OR、子遮罩、狀壓 DP 骨架</td><td><a href="20261212/sources/examples/example-mask.html">集合編碼</a></td></tr>
+<tr><td><a href="https://www.luogu.com.cn/problem/P7519">P7519</a></td><td><a href="20261212/20261212.html#16">滾榜</a> · <a href="20261212/sources/p7519.cpp">C++17</a></td><td>同分規則、最小分配、貢獻加權、集合 DP</td><td><a href="20261212/sources/examples/example-roll.html">公布順序與貢獻</a></td></tr>
+<tr><td><a href="https://codeforces.com/problemset/problem/2267/G">2267G</a></td><td><a href="20261212/20261212.html#39">New LRT</a> · <a href="20261212/sources/cf2267g.cpp">C++17</a></td><td>子遮罩跳長、位元輔助和、標記跳躍、插入位置計數</td><td><a href="20261212/sources/examples/example-bits.html">分組轉移</a> · <a href="20261212/sources/examples/example-lrt.html">累計費用</a></td></tr>
+<tr><td><a href="https://qoj.ac/problem/9300">QOJ 9300</a></td><td><a href="20261212/20261212.html#66">So Many Possibilities...</a> · <a href="20261212/sources/qoj9300.cpp">C++17</a></td><td>死亡集合、機率權重、字串交錯、分半計數</td><td><a href="20261212/sources/examples/example-qoj.html">集合權重累積</a></td></tr>
+</tbody>
+</table></div>
+</article>
 <article class="lesson" aria-labelledby="lesson-1205">
 <div class="lesson-head"><time datetime="2026-12-05">2026 / 12 / 05</time><h2 id="lesson-1205">NOIP 2026 與 Codeforces 713C</h2></div>
-<p class="description">P18115–P18118：從官方樣例推導解法，附圖解、逐步走查，以及青鳥的預測練習和拆彈的門檻變體。另附 713C 的前綴最小值 DP 與最大堆解法。</p>
+<p class="description">126 頁繁體中文投影片。P18115–P18118 各題沿用固定樣例，逐步說明候選完整性、戰鬥門檻、逆向消去與必走子樹，附位置走查、預測練習和預算驗算。另附 713C 的前綴最小值 DP，以及從成本曲線推導最大堆的選讀進階。</p>
 <nav class="resources" aria-label="2026 年 12 月 5 日課程資源">
 <a class="button" href="20261205/20261205.html">閱讀投影片</a>
 <a href="20261205/20261205.md" download>Markdown 原始檔</a>
@@ -29,10 +47,10 @@
 <thead><tr><th scope="col">題號</th><th scope="col">投影片章節</th><th scope="col">知識點</th><th scope="col">互動例子</th></tr></thead>
 <tbody>
 <tr><td><a href="https://www.luogu.com.cn/problem/P18115">P18115</a></td><td><a href="20261205/20261205.html#1">和弦</a></td><td>差值不變量、GCD 候選</td><td><a href="20261205/chord-example.html">因數枚舉</a></td></tr>
-<tr><td><a href="https://www.luogu.com.cn/problem/P18116">P18116</a></td><td><a href="20261205/20261205.html#16">勇者</a></td><td>前綴和、單調棧</td><td><a href="20261205/noip-walkthrough.html#brave">加速判定</a></td></tr>
-<tr><td><a href="https://www.luogu.com.cn/problem/P18117">P18117</a></td><td><a href="20261205/20261205.html#29">青鳥</a></td><td>逆向消去、分隔點 DP</td><td><a href="20261205/noip-walkthrough.html#bird">預測撤銷</a></td></tr>
-<tr><td><a href="https://www.luogu.com.cn/problem/P18118">P18118</a></td><td><a href="20261205/20261205.html#44">拆彈</a></td><td>必走子樹、長鏈、Fenwick 樹</td><td><a href="20261205/noip-walkthrough.html#bomb">官方走查</a> · <a href="20261205/noip-walkthrough.html#bombVariant">門檻變體</a></td></tr>
-<tr><td><a href="https://codeforces.com/problemset/problem/713/C">713C</a></td><td><a href="20261205/20261205.html#65">最少修改成嚴格遞增</a><br><a href="20261205/20261205.html#78">最大堆進階解法</a></td><td>下標轉換、前綴最小值 DP、最大堆</td><td><a href="20261205/cf713c-walkthrough.html">逐列計算 DP</a> · <a href="20261205/cf713c-heap.html">堆操作回放</a></td></tr>
+<tr><td><a href="https://www.luogu.com.cn/problem/P18116">P18116</a></td><td><a href="20261205/20261205.html#18">勇者</a></td><td>前綴和、戰鬥門檻、單調棧</td><td><a href="20261205/noip-walkthrough.html#brave">位置與戰鬥走查</a></td></tr>
+<tr><td><a href="https://www.luogu.com.cn/problem/P18117">P18117</a></td><td><a href="20261205/20261205.html#34">青鳥</a></td><td>逆向消去、終態分類、分隔點 DP</td><td><a href="20261205/noip-walkthrough.html#bird">預測撤銷</a></td></tr>
+<tr><td><a href="https://www.luogu.com.cn/problem/P18118">P18118</a></td><td><a href="20261205/20261205.html#55">拆彈</a></td><td>必走子樹、傳送回程、長鏈、Fenwick 樹</td><td><a href="20261205/noip-walkthrough.html#bomb">拆除與預算走查</a> · <a href="20261205/noip-walkthrough.html#bombVariant">門檻變體</a></td></tr>
+<tr><td><a href="https://codeforces.com/problemset/problem/713/C">713C</a></td><td><a href="20261205/20261205.html#86">最少修改成嚴格遞增</a><br><a href="20261205/20261205.html#101">最大堆進階解法</a></td><td>下標轉換、前綴最小值 DP、成本曲線與最大堆</td><td><a href="20261205/cf713c-walkthrough.html">逐列計算 DP</a> · <a href="20261205/cf713c-heap.html">堆操作與上限成本</a></td></tr>
 </tbody>
 </table></div>
 </article>
